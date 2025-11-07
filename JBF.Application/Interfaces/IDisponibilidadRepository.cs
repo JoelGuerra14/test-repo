@@ -12,5 +12,6 @@ namespace JBF.Application.Interfaces
     public interface IDisponibilidadRepository : IRepositoryBase<MDisponibilidad>
     {
         Task<OperationResult> GetByDisponibilidadIdAsync(int id);
+        Task<OperationResult> SoftDeleteAsync(int id);
     }
 }

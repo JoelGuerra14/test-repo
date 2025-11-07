@@ -90,5 +90,15 @@ namespace JBF.Api.Controllers
 
             return Ok(result);
         }
+
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> SoftDelete(int id)
+        {
+            var resultado = await _disponibilidadService.SoftDeleteAsync(id);
+            if (!resultado.IsSuccess)
+                return BadRequest(resultado.Message);
+
+            return Ok(resultado.Message);
+        }
     }
 }

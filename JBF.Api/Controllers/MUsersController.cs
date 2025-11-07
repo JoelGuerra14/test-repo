@@ -8,12 +8,12 @@ namespace JBF.Api.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class UsuarioController : ControllerBase
+    public class MUsersController : ControllerBase
     {
         private readonly IUsuario _usuarioService;
-        private readonly ILogger<UsuarioController> _logger;
+        private readonly ILogger<MUsersController> _logger;
 
-        public UsuarioController(IUsuario usuarioService, ILogger<UsuarioController> logger)
+        public MUsersController(IUsuario usuarioService, ILogger<MUsersController> logger)
         {
             _usuarioService = usuarioService;
             _logger = logger;
@@ -89,6 +89,16 @@ namespace JBF.Api.Controllers
             }
 
             return Ok(result);
+        }
+
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> SoftDelete(int id)
+        {
+            var resultado = await _usuarioService.SoftDeleteAsync(id);
+            if (!resultado.IsSuccess)
+                return BadRequest(resultado.Message);
+
+            return Ok(resultado.Message);
         }
     }
 }

@@ -33,13 +33,21 @@ namespace JBF.Application.Services
                 if (usuarioDTO == null)
                     return OperationResult.Failure("Datos de usuario nulos");
 
+                string passwordHash = BCrypt.Net.BCrypt.HashPassword(usuarioDTO.Password);
+
                 var usuario = new MUsers
                 {
                     NombreUsuario = usuarioDTO.NombreUsuario,
                     Correo = usuarioDTO.Correo,
-                    PasswordHash = usuarioDTO.Password,
+                    PasswordHash = passwordHash,
                     TipoUsuario = "Usuario"
                 };
+
+                var existe = await _repository.ExistsAsync(u => u.Correo == usuario.Correo && !u.IsDeleted);
+                if (existe)
+                {
+                    return OperationResult.Failure("El correo ya está registrado.");
+                }
 
                 var resultado = await _repository.Createasync(usuario);
 
@@ -141,6 +149,30 @@ namespace JBF.Application.Services
             {
                 _logger.LogError($"Error inesperado al recuperar todos los usuarios: {ex.Message}");
                 return OperationResult.Failure($"Error inesperado al recuperar todos los usuarios: {ex.Message}");
+            }
+        }
+
+        async Task<OperationResult> IUsuario.SoftDeleteAsync(int id)
+        {
+            try
+            {
+                _logger.LogInformation($"Intentando eliminar (soft delete) usuario con ID {id}");
+
+                var verificar = await _repository.GetbyIdasync(id);
+                if (!verificar.IsSuccess)
+                    return OperationResult.Failure($"No se encontro usuario con ID {id}");
+
+                var resultado = await _repository.SoftDeleteAsync(id);
+
+                if (!resultado.IsSuccess)
+                    return OperationResult.Failure($"Error al eliminar usuario: {resultado.Message}");
+
+                return OperationResult.Success("Usuario eliminado correctamente (soft delete)");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error inesperado al intentar eliminar usuario con ID {id}: {ex.Message}");
+                return OperationResult.Failure($"Error inesperado al intentar eliminar usuario: {ex.Message}");
             }
         }
 

@@ -3,6 +3,7 @@ using JBF.Application.Interfaces;
 using JBF.Domain.Base;
 using JBF.Persistence.Base;
 using JBF.Persistence.BD;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
@@ -54,16 +55,13 @@ namespace JBF.Persistence.Repositories
             {
                 _logger.LogInformation($"Recuperando todos los estilista...");
 
-                var traerEstilistas = await base.GetAllasync();
+                var traerEstilistas = await _context.Estilistas
+                                              .Where(s => !s.IsDeleted)
+                                              .AsNoTracking()
+                                              .ToListAsync();
 
-                if (!traerEstilistas.IsSuccess)
-                {
-                    _logger.LogError("Error al traer todos los perfiles de estilistas");
-                }
 
-                //AGREGAR EL SOFT DELETE
-                //_logger.LogInformation($"Se recuperaron {} registros de estilistas");
-                return OperationResult.Success("Estilistas recuperados con exito", traerEstilistas.Data);
+                return OperationResult.Success("Estilistas recuperados con exito", traerEstilistas);
             }
             catch (Exception ex)
             {
@@ -113,6 +111,34 @@ namespace JBF.Persistence.Repositories
             {
                 _logger.LogError($"Error al actualizar los datos: {ex.Message}");
                 return OperationResult.Failure($"Ocurrio un error al actualizar los datos: {ex.Message}");
+            }
+        }
+
+        public async Task<OperationResult> SoftDeleteAsync(int id)
+        {
+            try
+            {
+                _logger.LogInformation($"Procesando soft delete estilista con ID {id}");
+
+                var estilista = await _context.Set<MEstilista>()
+                    .FirstOrDefaultAsync(e => e.ID_Estilista == id);
+
+                if (estilista == null)
+                {
+                    return OperationResult.Failure($"No se encontro estilista con ID {id}");
+                }
+
+                estilista.IsDeleted = true;
+                _context.Entry(estilista).State = EntityState.Modified;
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation($"Estilista con ID {id} marcado como eliminado");
+                return OperationResult.Success("Estilista eliminado (soft delete)", estilista);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error al realizar soft delete del estilista: {ex.Message}");
+                return OperationResult.Failure($"Error al realizar soft delete: {ex.Message}");
             }
         }
     }

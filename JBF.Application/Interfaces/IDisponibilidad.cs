@@ -15,5 +15,6 @@ namespace JBF.Application.Interfaces
         public Task<OperationResult> GetAllasync();
         public Task<OperationResult> Createasync(DisponibilidadDTO disponibilidadDTO);
         public Task<OperationResult> Updateasync(int id, DisponibilidadDTO disponibilidadDTO);
+        public Task<OperationResult> SoftDeleteAsync(int id);
     }
 }

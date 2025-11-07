@@ -22,7 +22,12 @@ namespace JBarberFlowFront.Controllers
         // GET: MEstilistas
         public async Task<IActionResult> Index()
         {
-            return View(await _context.Estilistas.ToListAsync());
+            var estilistasActivos = await _context.Estilistas
+                .Where(s => s.IsDeleted == false)
+                .ToListAsync();
+
+            return View(estilistasActivos);
+
         }
 
         // GET: MEstilistas/Details/5
@@ -142,7 +147,9 @@ namespace JBarberFlowFront.Controllers
             var mEstilista = await _context.Estilistas.FindAsync(id);
             if (mEstilista != null)
             {
-                _context.Estilistas.Remove(mEstilista);
+                mEstilista.IsDeleted = true;
+
+                _context.Update(mEstilista);
             }
 
             await _context.SaveChangesAsync();

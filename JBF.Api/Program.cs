@@ -4,7 +4,10 @@ using JBF.Application.Services;
 using JBF.Persistence.Base;
 using JBF.Persistence.BD;
 using JBF.Persistence.Repositories;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,16 +19,6 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddLogging();
 
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AllowFrontend",
-        policy =>
-        {
-            policy.WithOrigins("http://localhost:7208", "https://localhost:7208")
-                   .AllowAnyHeader()
-                   .AllowAnyMethod();
-        });
-});
 
 builder.Services.AddCors(options =>
 {
@@ -40,6 +33,11 @@ builder.Services.AddCors(options =>
             )
                 .AllowAnyHeader()
                 .AllowAnyMethod();
+
+            policy.WithOrigins("http://localhost:5173")
+                  .AllowAnyHeader()
+                  .AllowAnyMethod()
+                  .AllowCredentials(); 
         });
 });
 
@@ -56,6 +54,23 @@ builder.Services.AddScoped<IServicioService, ServicioService>();
 builder.Services.AddScoped<IEstilista, EstilistaService>();
 builder.Services.AddScoped<IUsuario, UsuarioService>();
 builder.Services.AddScoped<IDisponibilidad, DisponibilidadService>();
+// JWT
+var tokenKey = builder.Configuration["AppSettings:Token"] ??
+    throw new InvalidOperationException("Token no configurado en appsettings.json");
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(tokenKey)),
+            ValidateIssuer = false,
+            ValidateAudience = false
+        };
+    });
+builder.Services.AddAuthorization();
+
 
 var app = builder.Build();
 

@@ -72,5 +72,16 @@ namespace JBF.Api.Controllers
 
             return Ok(result.Data);
         }
+
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> SoftDelete(int id)
+        {
+            var result = await _estilistaService.SoftDeleteAsync(id);
+
+            if (!result.IsSuccess)
+                return BadRequest(result.Message);
+
+            return Ok(result.Message);
+        }
     }
 }

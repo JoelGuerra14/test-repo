@@ -154,6 +154,30 @@ namespace JBF.Application.Services
             }
         }
 
+        async Task<OperationResult> IDisponibilidad.SoftDeleteAsync(int id)
+        {
+            try
+            {
+                _logger.LogInformation($"Intentando eliminar (soft delete) Horario con ID {id}");
+
+                var verificar = await _repository.GetbyIdasync(id);
+                if (!verificar.IsSuccess)
+                    return OperationResult.Failure($"No se encontro horario con ID {id}");
+
+                var resultado = await _repository.SoftDeleteAsync(id);
+
+                if (!resultado.IsSuccess)
+                    return OperationResult.Failure($"Error al eliminar horario: {resultado.Message}");
+
+                return OperationResult.Success("Horario eliminado correctamente (soft delete)");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error inesperado al intentar eliminar horario con ID {id}: {ex.Message}");
+                return OperationResult.Failure($"Error inesperado al intentar eliminar horario: {ex.Message}");
+            }
+        }
+
         //Mapeo
         private MDisponibilidad MapeoEntidad(DisponibilidadDTO disponibilidadDTO)
         {

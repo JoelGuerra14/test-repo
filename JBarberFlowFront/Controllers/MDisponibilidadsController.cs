@@ -22,7 +22,8 @@ namespace JBarberFlowFront.Controllers
         // GET: MDisponibilidads
         public async Task<IActionResult> Index()
         {
-            return View(await _context.Disponibilidades.ToListAsync());
+            var disponibilidadesActivas = await _context.Disponibilidades.Where(s => s.IsDeleted == false).ToListAsync();
+            return View(disponibilidadesActivas);
         }
 
         // GET: MDisponibilidads/Details/5
@@ -142,7 +143,9 @@ namespace JBarberFlowFront.Controllers
             var mDisponibilidad = await _context.Disponibilidades.FindAsync(id);
             if (mDisponibilidad != null)
             {
-                _context.Disponibilidades.Remove(mDisponibilidad);
+                mDisponibilidad.IsDeleted = true;
+
+                _context.Update(mDisponibilidad);
             }
 
             await _context.SaveChangesAsync();

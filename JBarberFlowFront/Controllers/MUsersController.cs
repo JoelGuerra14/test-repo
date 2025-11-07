@@ -1,12 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+﻿using Domain.Entities;
+using JBF.Persistence.BD;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using JBF.Persistence.BD;
 using ReservaCitasBackend.Modelos;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace JBarberFlowFront.Controllers
 {
@@ -22,7 +23,9 @@ namespace JBarberFlowFront.Controllers
         // GET: MUsers
         public async Task<IActionResult> Index()
         {
-            return View(await _context.Usuarios.ToListAsync());
+
+            var usuariosActivos = await _context.Usuarios.Where(s => s.IsDeleted == false).ToListAsync();
+            return View(usuariosActivos);
         }
 
         // GET: MUsers/Details/5
@@ -142,7 +145,9 @@ namespace JBarberFlowFront.Controllers
             var mUsers = await _context.Usuarios.FindAsync(id);
             if (mUsers != null)
             {
-                _context.Usuarios.Remove(mUsers);
+                mUsers.IsDeleted = true;
+
+                _context.Update(mUsers);
             }
 
             await _context.SaveChangesAsync();

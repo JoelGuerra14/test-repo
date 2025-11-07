@@ -3,11 +3,13 @@ using JBF.Application.Interfaces;
 using JBF.Domain.Base;
 using JBF.Persistence.Base;
 using JBF.Persistence.BD;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ReservaCitasBackend.Modelos;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -53,16 +55,15 @@ namespace JBF.Persistence.Repositories
             {
                 _logger.LogInformation($"Intentando recuperar todos los usuarios...");
 
-                var traerUsuarios = await base.GetAllasync();
+                var traerUsuarios = await _context.Usuarios
+                    .Where(s => !s.IsDeleted)
+                    .AsNoTracking()
+                    .ToListAsync();
 
-                if (!traerUsuarios.IsSuccess)
-                {
-                    _logger.LogError("Error al recuperar todos los usuarios");
-                }
 
                 //AGREGAR EL SOFT DELETE
                 //_logger.LogInformation($"Se recuperaron {} registros de estilistas");
-                return OperationResult.Success("Usuarios recuperados con exito", traerUsuarios.Data);
+                return OperationResult.Success("Usuarios recuperados con exito", traerUsuarios);
             }
             catch (Exception ex)
             {
@@ -115,5 +116,56 @@ namespace JBF.Persistence.Repositories
                 return OperationResult.Failure($"Ocurrio un error al actualizar los datos: {ex.Message}");
             }
         }
+
+        async Task<OperationResult> IUsuariosRepository.SoftDeleteAsync(int id)
+        {
+            try
+            {
+                _logger.LogInformation($"Procesando soft delete usuario con ID  {id}");
+
+                var usuario = await _context.Set<MUsers>()
+                    .FirstOrDefaultAsync(e => e.ID_User == id);
+
+                if (usuario == null)
+                {
+                    return OperationResult.Failure($"No se encontro el usuario con ID {id}");
+                }
+
+                usuario.IsDeleted = true;
+                _context.Entry(usuario).State = EntityState.Modified;
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation($"Usuario con ID {id} marcado como eliminado (soft delete)");
+                return OperationResult.Success("Usuario eliminado (soft delete)", usuario);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error al realizar soft delete del usuario: {ex.Message}");
+                return OperationResult.Failure($"Error al realizar soft delete: {ex.Message}");
+            }
+        }
+
+        public async Task<OperationResult> GetOneByConditionAsync(Expression<Func<MUsers, bool>> condition)
+        {
+            try
+            {
+                // Usamos _context (de la clase base o de esta clase)
+                // para buscar solo en la tabla de Usuarios.
+                var data = await _context.Usuarios
+                                         .FirstOrDefaultAsync(condition);
+
+                if (data == null)
+                {
+                    return OperationResult.Failure("Registro no encontrado o condición no cumplida.");
+                }
+
+                return OperationResult.Success("Registro obtenido con éxito.", data);
+            }
+            catch (Exception ex)
+            {
+                return OperationResult.Failure($"Error al obtener por condición: {ex.Message}");
+            }
+        }
+
     }
 }

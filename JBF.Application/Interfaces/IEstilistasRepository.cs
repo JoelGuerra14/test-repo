@@ -14,6 +14,6 @@ namespace JBF.Application.Interfaces
 {
     public interface IEstilistasRepository : IRepositoryBase<MEstilista>
     {
-        
+        Task<OperationResult> SoftDeleteAsync(int id);
     }
 }

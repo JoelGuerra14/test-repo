@@ -171,6 +171,30 @@ namespace JBF.Application.Services
             }
         }
 
+        async Task<OperationResult> IEstilista.SoftDeleteAsync(int id)
+        {
+            try
+            {
+                _logger.LogInformation($"Intentando eliminar (soft delete) estilista con ID {id}");
+
+                var verificar = await _repository.GetbyIdasync(id);
+                if (!verificar.IsSuccess)
+                    return OperationResult.Failure($"No se encontro estilista con ID {id}");
+
+                var resultado = await _repository.SoftDeleteAsync(id);
+
+                if (!resultado.IsSuccess)
+                    return OperationResult.Failure($"Error al eliminar estilista: {resultado.Message}");
+
+                return OperationResult.Success("Estilista eliminado correctamente (soft delete)");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error inesperado al intentar eliminar estilista con ID {id}: {ex.Message}");
+                return OperationResult.Failure($"Error inesperado al intentar eliminar estilista: {ex.Message}");
+            }
+        }
+
         //Mapeo de datos
         private EstilistaDTO MapeoDTO(MEstilista mEstilista)
         {

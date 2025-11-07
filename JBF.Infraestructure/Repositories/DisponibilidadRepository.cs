@@ -142,5 +142,33 @@ namespace JBF.Persistence.Repositories
                 return OperationResult.Failure($"Ocurrio un error al actualizar los datos: {ex.Message}");
             }
         }
+
+        async Task<OperationResult> IDisponibilidadRepository.SoftDeleteAsync(int id)
+        {
+            try
+            {
+                _logger.LogInformation($"Procesando soft delete horario con ID  {id}");
+
+                var horario = await _context.Set<MDisponibilidad>()
+                    .FirstOrDefaultAsync(e => e.ID_Disponibilidad == id);
+
+                if (horario == null)
+                {
+                    return OperationResult.Failure($"No se encontro el horario con ID {id}");
+                }
+
+                horario.IsDeleted = true;
+                _context.Entry(horario).State = EntityState.Modified;
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation($"Horaio con ID {id} marcado como eliminado (soft delete)");
+                return OperationResult.Success("Horaio eliminado (soft delete)", horario);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error al realizar soft delete del horario: {ex.Message}");
+                return OperationResult.Failure($"Error al realizar soft delete: {ex.Message}");
+            }
+        }
     }
 }
